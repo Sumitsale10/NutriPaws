@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriPaws</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="petApp">
+    <div class="bg-gradient-to-r from-purple-500 to-pink-500 text-white p-6">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 id="petnourish-pro" class="text-3xl font-bold">NutriPaws</h1>
+            <nav>
+                <a href="about.html" class="hover:text-pink-200 mr-4">About</a>
+                <a href="mailto:info@petfoodrecommenders.com?subject=Contact%20Us" class="hover:text-pink-200">Contact</a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="container mx-auto mt-8 p-4" role="main">
+        <div class="section bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h2 id="find-the-perfect-nutrition-for-your-pet" class="text-2xl font-semibold mb-6 text-center text-indigo-700">Find the Perfect Nutrition for Your Pet</h2>
+
+            <div class="mb-4">
+                <label for="petType" class="block mb-2">Pet Type:</label>
+                <select id="petType" x-model="petType" @change="updateRanges()" class="w-full p-2 border rounded">
+                    <option value="">Select pet type</option>
+                    <option value="dog">Dog</option>
+                    <option value="cat">Cat</option>
+                    <option value="rabbit">Rabbit</option>
+                    <option value="bird">Bird</option>
+                    <option value="hamster">Hamster</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label for="age" class="block mb-2">Age:</label>
+                <input type="range" id="age" x-model="age" :min="ageRange.min" :max="ageRange.max" class="w-full">
+                <div class="flex justify-between">
+                    <span x-text="ageRange.min"></span>
+                    <span x-text="age"></span>
+                    <span x-text="ageRange.max"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="weight" class="block mb-2">Weight (in kg):</label>
+                <input type="range" id="weight" x-model="weight" min="0" max="100" class="w-full">
+                <div class="flex justify-between">
+                    <span>0</span>
+                    <span x-text="weight"></span>
+                    <span>100</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block mb-2">Activity Level:</label>
+                <div class="flex space-x-4">
+                    <label><input type="radio" x-model="activityLevel" value="low"> Low</label>
+                    <label><input type="radio" x-model="activityLevel" value="medium"> Medium</label>
+                    <label><input type="radio" x-model="activityLevel" value="high"> High</label>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="healthIssues" class="block mb-2">Health Issues:</label>
+                <input type="text" id="healthIssues" x-model="healthIssues" class="w-full p-2 border rounded">
+            </div>
+
+            <button @click="getRecommendations()" class="w-full bg-indigo-600 text-white p-2 rounded hover:bg-indigo-700">Get Personalized Recommendations</button>
+        </div>
+
+        <div class="section mt-12" x-show="recommendations.length > 0">
+            <h3 class="text-2xl font-semibold mb-6 text-center text-indigo-700">Your Personalized Recommendations</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <template x-for="food in recommendations" :key="food.id">
+                    <div class="bg-white rounded-lg shadow-md p-6 transition duration-300 ease-in-out hover:shadow-lg">
+                        <h4 class="text-xl font-semibold mb-2 text-indigo-600" x-text="food.name"></h4>
+                        <div class="mb-4">
+                            <span class="text-lg font-bold text-green-600" x-text="'₹' + food.price.toFixed(2)"></span>
+                        </div>
+                        <div class="mt-4">
+                            <h5 class="font-semibold mb-2">Key Nutrients:</h5>
+                            <ul>
+                                <template x-for="nutrient in food.nutrients" :key="nutrient">
+                                    <li x-text="nutrient"></li>
+                                </template>
+                            </ul>
+                        </div>
+                        <div class="mt-4">
+                            <h5 class="font-semibold mb-2">Similar Products:</h5>
+                            <ul>
+                                <template x-for="product in food.similarProducts" :key="product">
+                                    <li x-text="product"></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <div class="section mt-12" x-show="recommendations.length > 0">
+            <h3 class="text-2xl font-semibold mb-6 text-center text-indigo-700">Nutrition Breakdown</h3>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <!-- Add nutrition breakdown content here -->
+                <p class="text-center text-gray-600">Nutrition breakdown details will be displayed here.</p>
+            </div>
+        </div>
+
+        <div class="section mt-12" x-show="nearbyShops.length > 0">
+            <h3 class="text-2xl font-semibold mb-6 text-center text-indigo-700">Nearby Pet Shops</h3>
+            <div id="map" class="w-full h-96 mb-8 bg-gray-200 flex items-center justify-center">
+                <p class="text-gray-600">Map will be displayed here</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <template x-for="shop in nearbyShops" :key="shop.id">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h4 class="text-xl font-semibold mb-2 text-indigo-600" x-text="shop.name"></h4>
+                        <p class="text-gray-600" x-text="shop.address"></p>
+                        <p class="text-gray-600" x-text="'Distance: ' + shop.distance + ' km'"></p>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center mt-8 p-4 text-gray-600">
+        © 2024 NutriPaws. All rights reserved.
+    </footer>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('petApp', () => ({
+                petType: '',
+                age: 0,
+                weight: 0,
+                activityLevel: '',
+                healthIssues: '',
+                ageRange: { min: 0, max: 20 },
+                recommendations: [],
+                nearbyShops: [],
+
+                updateRanges() {
+                    switch (this.petType) {
+                        case 'dog':
+                        case 'cat':
+                            this.ageRange = { min: 0, max: 20 };
+                            break;
+                        case 'rabbit':
+                            this.ageRange = { min: 0, max: 12 };
+                            break;
+                        case 'bird':
+                            this.ageRange = { min: 1, max: 50 };
+                            break;
+                        case 'hamster':
+                            this.ageRange = { min: 0, max: 3 };
+                            break;
+                        default:
+                            this.ageRange = { min: 0, max: 20 };
+                    }
+                    this.age = this.ageRange.min;
+                },
+
+                getRecommendations() {
+                    // Simulating an API call or complex calculation
+                    console.log('Getting recommendations...');
+                    
+                    // For demonstration purposes, let's add some dummy data
+                    this.recommendations = [
+                        {
+                            id: 1,
+                            name: 'Premium Pet Food',
+                            price: 999.99,
+                            nutrients: ['High Protein', 'Omega-3 Fatty Acids', 'Vitamins A, D, E'],
+                            similarProducts: ['Gourmet Pet Cuisine', 'Organic Pet Delight']
+                        },
+                        {
+                            id: 2,
+                            name: 'Balanced Nutrition Blend',
+                            price: 799.50,
+                            nutrients: ['Balanced Protein-Fat Ratio', 'Fiber', 'Calcium'],
+                            similarProducts: ['Wholesome Pet Mix', 'Natural Balance Formula']
+                        },
+                        {
+                            id: 3,
+                            name: 'Special Diet Formula',
+                            price: 1299.99,
+                            nutrients: ['Limited Ingredients', 'Hypoallergenic', 'Digestive Enzymes'],
+                            similarProducts: ['Sensitive Stomach Blend', 'Allergy-Friendly Nibbles']
+                        }
+                    ];
+
+                    this.nearbyShops = [
+                        {
+                            id: 1,
+                            name: 'Pet Paradise',
+                            address: '123 Pet Lane, Petville',
+                            distance: 2.5
+                        },
+                        {
+                            id: 2,
+                            name: 'Furry Friends Store',
+                            address: '456 Paw Street, Animalia',
+                            distance: 3.8
+                        },
+                        {
+                            id: 3,
+                            name: 'The Pet Pantry',
+                            address: '789 Whisker Road, Tailtown',
+                            distance: 5.2
+                        }
+                    ];
+                }
+            }))
+        })
+    </script>
+</body>
+</html>
